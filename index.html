@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ScanPDF — Pindai Jadi PDF di Bawah 1 MB</title>
+<meta name="description" content="Pindai dokumen dari kamera atau galeri menjadi PDF di bawah 1 MB, berapa pun halamannya.">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--teal:#0f766e;--teal2:#14b8a6;--ink:#10201c;--mute:#5b6b66;--bg:#eef4f2;--card:#fff;--line:#d7e2dd;--warn:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;padding:28px 18px 34px;border-radius:0 0 24px 24px}
+header .wrap,main{max-width:760px;margin:0 auto}
+header h1{margin:0;font-size:clamp(28px,6vw,40px);letter-spacing:-.02em}
+header p{margin:6px 0 0;opacity:.92;max-width:52ch}
+main{padding:20px 16px 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:-18px;box-shadow:0 8px 24px #10201c14}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.big{flex:1 1 160px;font:inherit;font-weight:700;font-size:17px;padding:16px 14px;border-radius:12px;border:0;cursor:pointer;text-align:center}
+.big.kamera{background:var(--teal);color:#fff}
+.big.galeri{background:#e6f4f1;color:var(--teal);border:1.5px solid var(--teal)}
+.big:active{transform:scale(.98)}
+label.judul{display:block;font-weight:700;margin:18px 0 8px}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.modes label{flex:1 1 120px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:center}
+.modes label:has(input:checked){border-color:var(--teal);background:#e6f4f1;color:var(--teal)}
+input[type=text]{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;font:inherit}
+#daftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
+.hal{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.hal img{width:100%;height:180px;object-fit:cover;display:block;background:#f3f4f6}
+.hal .bar{display:flex;align-items:center;gap:4px;padding:6px}
+.hal .no{font-weight:800;color:var(--teal);margin-right:auto;padding-left:4px}
+.hal button{font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer}
+.hal button.hapus{color:var(--warn)}
+.kosong{text-align:center;color:var(--mute);padding:26px 10px;border:2px dashed var(--line);border-radius:12px;margin-top:16px}
+.aksi{margin-top:20px;display:grid;gap:10px}
+.aksi button,.aksi a{font:inherit;font-weight:700;font-size:17px;padding:16px;border-radius:12px;border:0;cursor:pointer;text-align:center;text-decoration:none}
+#buat{background:var(--teal);color:#fff}
+#buat:disabled{background:#cbd5d1;cursor:not-allowed}
+#unduh{background:#16a34a;color:#fff}
+#bagikan{background:#2563eb;color:#fff}
+#drive{background:#fff;color:var(--teal);border:1.5px solid var(--teal)}
+#status{margin-top:14px;font-size:15px;color:var(--mute);min-height:22px}
+#status.ok{color:var(--teal);font-weight:700}
+#status.bad{color:var(--warn);font-weight:700}
+.bar2{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+.bar2 i{display:block;height:100%;width:30%;background:var(--teal2);animation:geser 1.1s ease-in-out infinite}
+@keyframes geser{0%{margin-left:-30%}100%{margin-left:100%}}
+#install{width:100%;margin-top:16px;font:inherit;font-weight:700;padding:14px;border-radius:12px;border:1.5px dashed var(--teal);background:#e6f4f1;color:var(--teal);cursor:pointer}
+.catatan{font-size:13px;color:var(--mute);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>📄 ScanPDF</h1>
+<p>Pindai dokumen jadi PDF di bawah 1 MB, berapa pun halamannya. Semua diproses di HP kamu, tidak diunggah ke server.</p>
+</div></header>
+<main>
+<div class="card">
+  <div class="row">
+    <button type="button" class="big kamera" id="btnKamera">📷 Foto Dokumen</button>
+    <button type="button" class="big galeri" id="btnGaleri">🖼️ Dari Galeri</button>
+  </div>
+  <input id="inKamera" type="file" accept="image/*" capture="environment" hidden>
+  <input id="inGaleri" type="file" accept="image/*" multiple hidden>
+
+  <label class="judul">Filter dokumen</label>
+  <div class="modes" role="radiogroup" aria-label="Filter dokumen">
+    <label><input type="radio" name="filter" value="warna" checked> Warna</label>
+    <label><input type="radio" name="filter" value="abu"> Abu-abu</label>
+    <label><input type="radio" name="filter" value="bw"> Hitam-Putih Tajam</label>
+  </div>
+
+  <label class="judul" for="nama">Nama berkas PDF</label>
+  <input type="text" id="nama" placeholder="Scan_Dokumen">
+
+  <div id="daftar"></div>
+  <div class="kosong" id="kosong">Belum ada halaman.<br>Ketuk "Foto Dokumen" atau "Dari Galeri" untuk mulai memindai.</div>
+
+  <div class="aksi">
+    <button type="button" id="buat" disabled>Buat PDF (&lt; 1 MB)</button>
+    <button type="button" id="unduh" hidden>⬇️ Unduh PDF</button>
+    <button type="button" id="bagikan" hidden>↗️ Bagikan via HP</button>
+    <a id="drive" href="https://drive.google.com/drive/folders/1zIdAAF2QQ5w8qXK7fh9cFEiTuGHi1WC6" target="_blank" rel="noopener">📁 Buka Folder Drive Verkom</a>
+  </div>
+  <div id="status"></div>
+  <div class="bar2" id="bar2"><i></i></div>
+
+  <button type="button" id="install" hidden>📲 Install ScanPDF ke HP</button>
+  <p class="catatan">Urutan halaman bisa diubah dengan tombol ↑ ↓, diputar dengan ⟳, dihapus dengan 🗑. Setelah PDF terunduh, ketuk "Buka Folder Drive Verkom" untuk mengunggahnya ke folder DATA VERDIK SEKOLAH SE KEDIRI RAYA 2026. Hasil PDF berisi gambar halaman, jadi teksnya tidak bisa diseleksi — itu yang membuat ukurannya bisa ditekan di bawah 1 MB. Periksa keterbacaan hasilnya sebelum dikirim.</p>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const TARGET=950*1024;
+let halaman=[]; // {bmp:ImageBitmap, putar:0|90|180|270, url}
+let hasil=null; // {blob, nama}
+
+function budgetPerPage(total,n){return Math.max(9000,Math.floor((total-4000-n*600)/n))}
+function fmt(b){return b>=1048576?(b/1048576).toFixed(2)+' MB':Math.round(b/1024)+' KB'}
+function status(t,cls){const s=$('#status');s.textContent=t;s.className=cls||'';$('#bar2').style.display=(cls==='proses')?'block':'none'}
+
+function renderDaftar(){
+  const d=$('#daftar');d.innerHTML='';
+  $('#kosong').hidden=halaman.length>0;
+  $('#buat').disabled=!halaman.length;
+  halaman.forEach((h,i)=>{
+    const div=document.createElement('div');div.className='hal';
+    const img=document.createElement('img');img.src=h.url;img.alt='Halaman '+(i+1);
+    if(h.putar)img.style.transform='rotate('+h.putar+'deg)';
+    const bar=document.createElement('div');bar.className='bar';
+    bar.innerHTML='<span class="no">'+(i+1)+'</span>';
+    const mk=(t,label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.title=label;b.setAttribute('aria-label',label);if(cls)b.className=cls;b.addEventListener('click',fn);bar.appendChild(b)};
+    mk('↑','Naikkan',()=>{if(i>0){[halaman[i-1],halaman[i]]=[halaman[i],halaman[i-1]];renderDaftar()}});
+    mk('↓','Turunkan',()=>{if(i<halaman.length-1){[halaman[i+1],halaman[i]]=[halaman[i],halaman[i+1]];renderDaftar()}});
+    mk('⟳','Putar',()=>{h.putar=(h.putar+90)%360;renderDaftar()});
+    mk('🗑','Hapus',()=>{URL.revokeObjectURL(h.url);halaman.splice(i,1);renderDaftar()},'hapus');
+    div.append(img,bar);d.appendChild(div);
+  });
+}
+
+async function tambah(files){
+  for(const f of files){
+    if(!f.type.startsWith('image/'))continue;
+    try{
+      const bmp=await createImageBitmap(f);
+      halaman.push({bmp,putar:0,url:URL.createObjectURL(f)});
+    }catch(e){status('Satu gambar gagal dibaca, dilewati.','bad')}
+  }
+  hasil=null;$('#unduh').hidden=true;$('#bagikan').hidden=true;
+  renderDaftar();
+  if(halaman.length)status(halaman.length+' halaman siap. Ketuk "Buat PDF".');
+}
+$('#btnKamera').addEventListener('click',()=>$('#inKamera').click());
+$('#btnGaleri').addEventListener('click',()=>$('#inGaleri').click());
+$('#inKamera').addEventListener('change',e=>{tambah([...e.target.files]);e.target.value=''});
+$('#inGaleri').addEventListener('change',e=>{tambah([...e.target.files]);e.target.value=''});
+
+function gambarHalaman(h,lebar,filter){
+  const putar=h.putar===90||h.putar===270;
+  const sw=putar?h.bmp.height:h.bmp.width, sh=putar?h.bmp.width:h.bmp.height;
+  const skala=Math.min(1,lebar/sw);
+  const w=Math.max(60,Math.round(sw*skala)), hh=Math.max(60,Math.round(sh*skala));
+  const c=document.createElement('canvas');c.width=w;c.height=hh;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,hh);
+  x.save();x.translate(w/2,hh/2);x.rotate(h.putar*Math.PI/180);
+  x.drawImage(h.bmp,-h.bmp.width*skala/2,-h.bmp.height*skala/2,h.bmp.width*skala,h.bmp.height*skala);
+  x.restore();
+  if(filter!=='warna'){
+    const d=x.getImageData(0,0,w,hh),p=d.data;
+    for(let i=0;i<p.length;i+=4){
+      let y=.299*p[i]+.587*p[i+1]+.114*p[i+2];
+      if(filter==='bw')y=y>175?255:0;
+      else y=Math.max(0,Math.min(255,(y-128)*1.25+128));
+      p[i]=p[i+1]=p[i+2]=y;
+    }
+    x.putImageData(d,0,0);
+  }
+  return c;
+}
+const blobOf=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+
+async function kompresHalaman(h,budget,filter){
+  const widths=[1500,1200,1000,850,720,610,520,450,390,340,300,260];
+  let terakhir=null;
+  for(const lebar of widths){
+    const c=gambarHalaman(h,lebar,filter);
+    let lo=.15,hi=.92,best=null;
+    for(let i=0;i<7;i++){
+      const m=(lo+hi)/2,b=await blobOf(c,m);
+      if(b.size<=budget){best=b;lo=m}else hi=m;
+    }
+    if(best)return best;
+    terakhir=await blobOf(c,.12);
+  }
+  return terakhir;
+}
+
+async function buatPdf(){
+  const n=halaman.length;if(!n)return;
+  const filter=document.querySelector('input[name=filter]:checked').value;
+  $('#buat').disabled=true;
+  try{
+    const budget=budgetPerPage(TARGET,n);
+    const blobs=[];
+    for(let i=0;i<n;i++){
+      status('Memproses halaman '+(i+1)+' dari '+n+'…','proses');
+      blobs.push(await kompresHalaman(halaman[i],budget,filter));
+    }
+    status('Menyusun PDF…','proses');
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({unit:'pt',format:'a4',compress:true});
+    const PW=595.28,PH=841.89,M=24;
+    for(let i=0;i<n;i++){
+      if(i>0)doc.addPage('a4','p');
+      const bmp=await createImageBitmap(blobs[i]);
+      const s=Math.min((PW-2*M)/bmp.width,(PH-2*M)/bmp.height);
+      const w=bmp.width*s,h=bmp.height*s;
+      doc.addImage(new Uint8Array(await blobs[i].arrayBuffer()),'JPEG',(PW-w)/2,(PH-h)/2,w,h);
+    }
+    const blob=doc.output('blob');
+    const nama=($('#nama').value.trim()||'Scan_Dokumen').replace(/[\\/:*?"<>|]/g,'_')+'.pdf';
+    hasil={blob,nama};
+    $('#unduh').hidden=false;
+    $('#bagikan').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([blob],nama,{type:'application/pdf'})]}));
+    status('Selesai: '+n+' halaman, ukuran '+fmt(blob.size)+(blob.size<TARGET?' (di bawah 1 MB ✓)':' (masih di atas 1 MB, coba filter Hitam-Putih Tajam)'),blob.size<TARGET?'ok':'bad');
+  }catch(e){
+    console.error(e);status('Gagal membuat PDF. Coba lagi atau kurangi halaman.','bad');
+  }
+  $('#buat').disabled=false;
+}
+$('#buat').addEventListener('click',buatPdf);
+$('#unduh').addEventListener('click',()=>{
+  if(!hasil)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(hasil.blob);a.download=hasil.nama;a.click();
+});
+$('#bagikan').addEventListener('click',async()=>{
+  if(!hasil)return;
+  try{await navigator.share({files:[new File([hasil.blob],hasil.nama,{type:'application/pdf'})],title:hasil.nama})}catch(e){}
+});
+
+let promptInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstall=e;$('#install').hidden=false});
+$('#install').addEventListener('click',async()=>{if(!promptInstall)return;promptInstall.prompt();await promptInstall.userChoice;promptInstall=null;$('#install').hidden=true});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+renderDaftar();
+</script>
+</body>
+</html>
