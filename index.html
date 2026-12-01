@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
-:root{--teal:#0f766e;--teal2:#14b8a6;--ink:#10201c;--mute:#5b6b66;--bg:#eef4f2;--card:#fff;--line:#d7e2dd;--warn:#b91c1c}
+:root{--teal:#0f766e;--teal2:#14b8a6;--ink:#10201c;--mute:#5b6b66;--bg:#eef4f2;--card:#fff;--line:#d7e2dd;--warn:#b91c1c;--biru:#2563eb}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
 header{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;padding:28px 18px 34px;border-radius:0 0 24px 24px}
@@ -54,6 +54,25 @@ input[type=text]{width:100%;padding:12px;border:1.5px solid var(--line);border-r
 #install{width:100%;margin-top:16px;font:inherit;font-weight:700;padding:14px;border-radius:12px;border:1.5px dashed var(--teal);background:#e6f4f1;color:var(--teal);cursor:pointer}
 .catatan{font-size:13px;color:var(--mute);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
 [hidden]{display:none!important}
+/* Kamera live & editor sudut */
+.layar{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
+.layar .atas{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#000}
+.layar video{max-width:100%;max-height:100%}
+.layar canvas.tumpang{position:absolute;pointer-events:none}
+.layar .bawah{background:#000;color:#fff;padding:14px 16px calc(18px + env(safe-area-inset-bottom));text-align:center}
+.layar .petunjuk{font-size:15px;margin-bottom:12px;min-height:22px}
+.tombol-bidik{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#d1d5db;cursor:pointer;margin:0 auto}
+.tombol-bidik:active{background:#fff}
+.segmen{display:inline-flex;background:#1f2937;border-radius:999px;padding:4px;margin-top:14px}
+.segmen button{font:inherit;font-weight:700;border:0;background:transparent;color:#9ca3af;padding:10px 22px;border-radius:999px;cursor:pointer}
+.segmen button.on{background:#fff;color:#111827}
+.layar .tutup{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:#00000088;color:#fff;font-size:20px;cursor:pointer}
+#edCanvas{touch-action:none;max-width:100%;max-height:100%}
+.ed-aksi{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ed-aksi button{font:inherit;font-weight:700;padding:13px 20px;border-radius:12px;border:0;cursor:pointer}
+#edPindai{background:var(--biru);color:#fff}
+#edApa{background:#374151;color:#fff}
+#edBatal{background:transparent;color:#fca5a5;border:1.5px solid #7f1d1d}
 </style>
 </head>
 <body>
@@ -64,7 +83,7 @@ input[type=text]{width:100%;padding:12px;border:1.5px solid var(--line);border-r
 <main>
 <div class="card">
   <div class="row">
-    <button type="button" class="big kamera" id="btnKamera">📷 Foto Dokumen</button>
+    <button type="button" class="big kamera" id="btnKamera">📷 Pindai Dokumen</button>
     <button type="button" class="big galeri" id="btnGaleri">🖼️ Dari Galeri</button>
   </div>
   <input id="inKamera" type="file" accept="image/*" capture="environment" hidden>
@@ -81,7 +100,7 @@ input[type=text]{width:100%;padding:12px;border:1.5px solid var(--line);border-r
   <input type="text" id="nama" placeholder="Scan_Dokumen">
 
   <div id="daftar"></div>
-  <div class="kosong" id="kosong">Belum ada halaman.<br>Ketuk "Foto Dokumen" atau "Dari Galeri" untuk mulai memindai.</div>
+  <div class="kosong" id="kosong">Belum ada halaman.<br>Ketuk "Pindai Dokumen" atau "Dari Galeri" untuk mulai memindai.</div>
 
   <div class="aksi">
     <button type="button" id="buat" disabled>Buat PDF (&lt; 1 MB)</button>
@@ -93,19 +112,152 @@ input[type=text]{width:100%;padding:12px;border:1.5px solid var(--line);border-r
   <div class="bar2" id="bar2"><i></i></div>
 
   <button type="button" id="install" hidden>📲 Install ScanPdf ke HP</button>
-  <p class="catatan">Urutan halaman bisa diubah dengan tombol ↑ ↓, diputar dengan ⟳, dihapus dengan 🗑. Setelah PDF terunduh, ketuk "Buka Folder Drive Verkom" untuk mengunggahnya ke folder DATA VERDIK SEKOLAH SE KEDIRI RAYA 2026. Hasil PDF berisi gambar halaman, jadi teksnya tidak bisa diseleksi — itu yang membuat ukurannya bisa ditekan di bawah 1 MB. Periksa keterbacaan hasilnya sebelum dikirim.</p>
+  <p class="catatan">Saat memindai, tepi dokumen terdeteksi otomatis (garis biru). Pada mode "Ambil otomatis" foto diambil sendiri saat posisi stabil; sudut bisa digeser manual sebelum diluruskan. Setelah PDF terunduh, ketuk "Buka Folder Drive Verkom" untuk mengunggahnya ke folder DATA VERDIK SEKOLAH SE KEDIRI RAYA 2026. Hasil PDF berisi gambar halaman, jadi teksnya tidak bisa diseleksi — itu yang membuat ukurannya bisa ditekan di bawah 1 MB. Periksa keterbacaan hasilnya sebelum dikirim.</p>
 </div>
 </main>
+
+<div class="layar" id="layarKamera" hidden>
+  <button type="button" class="tutup" id="kamTutup" aria-label="Tutup kamera">✕</button>
+  <div class="atas" id="kamAtas">
+    <video id="kamVideo" playsinline muted></video>
+    <canvas class="tumpang" id="kamOverlay"></canvas>
+  </div>
+  <div class="bawah">
+    <div class="petunjuk" id="kamPetunjuk">Memindai… tahan posisi</div>
+    <button type="button" class="tombol-bidik" id="kamBidik" aria-label="Ambil foto"></button>
+    <div><span class="segmen">
+      <button type="button" id="modeManual">Manual</button>
+      <button type="button" id="modeOtomatis" class="on">Ambil otomatis</button>
+    </span></div>
+  </div>
+</div>
+
+<div class="layar" id="layarEditor" hidden>
+  <div class="atas"><canvas id="edCanvas"></canvas></div>
+  <div class="bawah">
+    <div class="petunjuk">Geser titik sudut bila tepi dokumen kurang pas</div>
+    <div class="ed-aksi">
+      <button type="button" id="edPindai">Pindai Halaman Ini</button>
+      <button type="button" id="edApa">Pakai Apa Adanya</button>
+      <button type="button" id="edBatal">Batal</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const $=s=>document.querySelector(s);
 const TARGET=950*1024;
-let halaman=[]; // {bmp:ImageBitmap, putar:0|90|180|270, url}
-let hasil=null; // {blob, nama}
+let halaman=[];
+let hasil=null;
 
 function budgetPerPage(total,n){return Math.max(9000,Math.floor((total-4000-n*600)/n))}
 function fmt(b){return b>=1048576?(b/1048576).toFixed(2)+' MB':Math.round(b/1024)+' KB'}
 function status(t,cls){const s=$('#status');s.textContent=t;s.className=cls||'';$('#bar2').style.display=(cls==='proses')?'block':'none'}
+const blobOf=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
 
+/* ---------- Deteksi tepi dokumen ---------- */
+function otsu(gray){
+  const hist=new Array(256).fill(0);
+  for(let i=0;i<gray.length;i++)hist[gray[i]]++;
+  const total=gray.length;let sum=0;
+  for(let i=0;i<256;i++)sum+=i*hist[i];
+  let sumB=0,wB=0,maks=-1,ambang=128;
+  for(let i=0;i<256;i++){
+    wB+=hist[i];if(!wB)continue;
+    const wF=total-wB;if(!wF)break;
+    sumB+=i*hist[i];
+    const mB=sumB/wB,mF=(sum-sumB)/wF;
+    const antara=wB*wF*(mB-mF)*(mB-mF);
+    if(antara>maks){maks=antara;ambang=i}
+  }
+  return ambang;
+}
+function detectQuad(gray,w,h){
+  const t=otsu(gray);
+  let tl=null,tr=null,br=null,bl=null,fg=0;
+  let minS=1e9,maxS=-1e9,minD=1e9,maxD=-1e9;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(gray[y*w+x]<=t)continue;
+    fg++;
+    const s=x+y,d=x-y;
+    if(s<minS){minS=s;tl=[x,y]}
+    if(s>maxS){maxS=s;br=[x,y]}
+    if(d>maxD){maxD=d;tr=[x,y]}
+    if(d<minD){minD=d;bl=[x,y]}
+  }
+  if(!tl||fg<w*h*0.04||fg>w*h*0.92)return null;
+  const q=[tl,tr,br,bl];
+  let luas=0;
+  for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];luas+=a[0]*b[1]-b[0]*a[1]}
+  if(Math.abs(luas)/2<w*h*0.10)return null;
+  return q;
+}
+function grayDariCanvas(c){
+  const x=c.getContext('2d',{willReadFrequently:true});
+  const d=x.getImageData(0,0,c.width,c.height).data;
+  const g=new Uint8Array(c.width*c.height);
+  for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+  return g;
+}
+function deteksiDariSumber(sumber,sw,sh){
+  const skala=Math.min(1,360/sw);
+  const w=Math.max(40,Math.round(sw*skala)),h=Math.max(40,Math.round(sh*skala));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  c.getContext('2d').drawImage(sumber,0,0,w,h);
+  const q=detectQuad(grayDariCanvas(c),w,h);
+  if(!q)return null;
+  return q.map(p=>[p[0]/w,p[1]/h]);
+}
+const quadDefault=()=>[ [.08,.08],[.92,.08],[.92,.92],[.08,.92] ];
+
+/* ---------- Luruskan perspektif ---------- */
+function homografi(src,dst){
+  const A=[],b=[];
+  for(let i=0;i<4;i++){
+    const [x,y]=src[i],[u,v]=dst[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);
+    A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);
+  }
+  for(let i=0;i<8;i++){
+    let p=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;
+    [A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
+    const d=A[i][i]||1e-9;
+    for(let j=i;j<8;j++)A[i][j]/=d;b[i]/=d;
+    for(let r=0;r<8;r++){if(r===i)continue;const f=A[r][i];for(let j=i;j<8;j++)A[r][j]-=f*A[i][j];b[r]-=f*b[i]}
+  }
+  return b;
+}
+function warpCanvas(sumber,sw,sh,quadNorm){
+  const q=quadNorm.map(p=>[p[0]*sw,p[1]*sh]);
+  const jarak=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let W=Math.round(Math.max(jarak(q[0],q[1]),jarak(q[3],q[2])));
+  let H=Math.round(Math.max(jarak(q[0],q[3]),jarak(q[1],q[2])));
+  const skala=Math.min(1,1600/Math.max(W,H));
+  W=Math.max(60,Math.round(W*skala));H=Math.max(60,Math.round(H*skala));
+  const srcC=document.createElement('canvas');srcC.width=sw;srcC.height=sh;
+  srcC.getContext('2d').drawImage(sumber,0,0,sw,sh);
+  const sd=srcC.getContext('2d').getImageData(0,0,sw,sh).data;
+  const out=document.createElement('canvas');out.width=W;out.height=H;
+  const ox=out.getContext('2d');const od=ox.createImageData(W,H);const op=od.data;
+  const Hm=homografi([[0,0],[W,0],[W,H],[0,H]],q);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const den=Hm[6]*x+Hm[7]*y+1;
+    const sx=(Hm[0]*x+Hm[1]*y+Hm[2])/den, sy=(Hm[3]*x+Hm[4]*y+Hm[5])/den;
+    const oi=(y*W+x)*4;
+    if(sx<0||sy<0||sx>sw-1||sy>sh-1){op[oi]=op[oi+1]=op[oi+2]=255;op[oi+3]=255;continue}
+    const x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
+    const x1=Math.min(sw-1,x0+1),y1=Math.min(sh-1,y0+1);
+    for(let ch=0;ch<3;ch++){
+      const a=sd[(y0*sw+x0)*4+ch],b=sd[(y0*sw+x1)*4+ch],c=sd[(y1*sw+x0)*4+ch],d=sd[(y1*sw+x1)*4+ch];
+      op[oi+ch]=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*(1-fx)*fy+d*fx*fy;
+    }
+    op[oi+3]=255;
+  }
+  ox.putImageData(od,0,0);
+  return out;
+}
+
+/* ---------- Daftar halaman ---------- */
 function renderDaftar(){
   const d=$('#daftar');d.innerHTML='';
   $('#kosong').hidden=halaman.length>0;
@@ -124,24 +276,151 @@ function renderDaftar(){
     div.append(img,bar);d.appendChild(div);
   });
 }
-
-async function tambah(files){
-  for(const f of files){
-    if(!f.type.startsWith('image/'))continue;
-    try{
-      const bmp=await createImageBitmap(f);
-      halaman.push({bmp,putar:0,url:URL.createObjectURL(f)});
-    }catch(e){status('Satu gambar gagal dibaca, dilewati.','bad')}
-  }
+async function tambahHalamanDariCanvas(c){
+  const blob=await blobOf(c,.92);
+  const bmp=await createImageBitmap(blob);
+  halaman.push({bmp,putar:0,url:URL.createObjectURL(blob)});
   hasil=null;$('#unduh').hidden=true;$('#bagikan').hidden=true;
   renderDaftar();
-  if(halaman.length)status(halaman.length+' halaman siap. Ketuk "Buat PDF".');
+  status(halaman.length+' halaman siap. Ketuk "Buat PDF" bila sudah cukup.','ok');
 }
-$('#btnKamera').addEventListener('click',()=>$('#inKamera').click());
-$('#btnGaleri').addEventListener('click',()=>$('#inGaleri').click());
-$('#inKamera').addEventListener('change',e=>{tambah([...e.target.files]);e.target.value=''});
-$('#inGaleri').addEventListener('change',e=>{tambah([...e.target.files]);e.target.value=''});
 
+/* ---------- Editor sudut ---------- */
+let edBmp=null,edQuad=null,edAntre=[],edDariKamera=false;
+const edC=$('#edCanvas');
+function edGambar(){
+  const maksW=Math.min(window.innerWidth,900),maksH=window.innerHeight*.62;
+  const s=Math.min(maksW/edBmp.width,maksH/edBmp.height,1);
+  edC.width=Math.round(edBmp.width*s);edC.height=Math.round(edBmp.height*s);
+  const x=edC.getContext('2d');
+  x.drawImage(edBmp,0,0,edC.width,edC.height);
+  x.beginPath();
+  edQuad.forEach((p,i)=>{const px=p[0]*edC.width,py=p[1]*edC.height;i?x.lineTo(px,py):x.moveTo(px,py)});
+  x.closePath();x.strokeStyle='#2563eb';x.lineWidth=3;x.stroke();
+  edQuad.forEach(p=>{
+    x.beginPath();x.arc(p[0]*edC.width,p[1]*edC.height,14,0,7);
+    x.fillStyle='#2563eb';x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
+  });
+}
+let edSeret=-1;
+function edPos(e){
+  const r=edC.getBoundingClientRect();
+  return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
+}
+edC.addEventListener('pointerdown',e=>{
+  const p=edPos(e);edSeret=-1;
+  edQuad.forEach((q,i)=>{if(Math.hypot(q[0]-p[0],q[1]-p[1])<.06)edSeret=i});
+  if(edSeret>=0)edC.setPointerCapture(e.pointerId);
+});
+edC.addEventListener('pointermove',e=>{
+  if(edSeret<0)return;
+  const p=edPos(e);
+  edQuad[edSeret]=[Math.max(0,Math.min(1,p[0])),Math.max(0,Math.min(1,p[1]))];
+  edGambar();
+});
+edC.addEventListener('pointerup',()=>edSeret=-1);
+function edBuka(bmp,dariKamera){
+  edBmp=bmp;edDariKamera=dariKamera;
+  edQuad=deteksiDariSumber(bmp,bmp.width,bmp.height)||quadDefault();
+  $('#layarEditor').hidden=false;
+  edGambar();
+}
+function edTutupLanjut(){
+  $('#layarEditor').hidden=true;
+  if(edAntre.length){edBuka(edAntre.shift(),false);return}
+  if(edDariKamera)bukaKamera();
+}
+$('#edPindai').addEventListener('click',async()=>{
+  const c=warpCanvas(edBmp,edBmp.width,edBmp.height,edQuad);
+  await tambahHalamanDariCanvas(c);
+  edTutupLanjut();
+});
+$('#edApa').addEventListener('click',async()=>{
+  const c=document.createElement('canvas');c.width=edBmp.width;c.height=edBmp.height;
+  c.getContext('2d').drawImage(edBmp,0,0);
+  await tambahHalamanDariCanvas(c);
+  edTutupLanjut();
+});
+$('#edBatal').addEventListener('click',edTutupLanjut);
+window.addEventListener('resize',()=>{if(!$('#layarEditor').hidden&&edBmp)edGambar()});
+
+/* ---------- Kamera live ---------- */
+let stream=null,kamTimer=null,kamQuad=null,kamStabil=0,kamMode='otomatis',kamSibuk=false;
+const video=$('#kamVideo'),overlay=$('#kamOverlay');
+async function bukaKamera(){
+  $('#layarKamera').hidden=false;
+  kamQuad=null;kamStabil=0;kamSibuk=false;
+  $('#kamPetunjuk').textContent='Memindai… tahan posisi';
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
+    video.srcObject=stream;
+    await video.play();
+    kamTimer=setInterval(kamDeteksi,250);
+  }catch(e){
+    tutupKamera();
+    status('Kamera live tidak bisa dibuka, memakai kamera bawaan HP.','bad');
+    $('#inKamera').click();
+  }
+}
+function tutupKamera(){
+  if(kamTimer)clearInterval(kamTimer);kamTimer=null;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('#layarKamera').hidden=true;
+}
+function kamDeteksi(){
+  if(kamSibuk||!video.videoWidth)return;
+  const q=deteksiDariSumber(video,video.videoWidth,video.videoHeight);
+  const atas=$('#kamAtas'),vr=video.getBoundingClientRect(),ar=atas.getBoundingClientRect();
+  overlay.width=vr.width;overlay.height=vr.height;
+  overlay.style.left=(vr.left-ar.left)+'px';overlay.style.top=(vr.top-ar.top)+'px';
+  const x=overlay.getContext('2d');x.clearRect(0,0,overlay.width,overlay.height);
+  if(q){
+    x.beginPath();
+    q.forEach((p,i)=>{const px=p[0]*overlay.width,py=p[1]*overlay.height;i?x.lineTo(px,py):x.moveTo(px,py)});
+    x.closePath();x.strokeStyle='#2563eb';x.lineWidth=3;x.stroke();
+    if(kamQuad){
+      const geser=Math.max(...q.map((p,i)=>Math.hypot(p[0]-kamQuad[i][0],p[1]-kamQuad[i][1])));
+      kamStabil=geser<.012?kamStabil+1:0;
+    }
+    kamQuad=q;
+    $('#kamPetunjuk').textContent=kamMode==='otomatis'?'Dokumen terdeteksi… tahan posisi':'Dokumen terdeteksi. Ketuk tombol untuk mengambil.';
+    if(kamMode==='otomatis'&&kamStabil>=4)kamAmbil();
+  }else{
+    kamQuad=null;kamStabil=0;
+    $('#kamPetunjuk').textContent='Memindai… arahkan ke dokumen';
+  }
+}
+async function kamAmbil(){
+  if(kamSibuk||!video.videoWidth)return;
+  kamSibuk=true;
+  const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
+  c.getContext('2d').drawImage(video,0,0);
+  const bmp=await createImageBitmap(c);
+  tutupKamera();
+  edBuka(bmp,true);
+}
+$('#kamBidik').addEventListener('click',kamAmbil);
+$('#kamTutup').addEventListener('click',tutupKamera);
+$('#modeManual').addEventListener('click',()=>{kamMode='manual';$('#modeManual').classList.add('on');$('#modeOtomatis').classList.remove('on')});
+$('#modeOtomatis').addEventListener('click',()=>{kamMode='otomatis';kamStabil=0;$('#modeOtomatis').classList.add('on');$('#modeManual').classList.remove('on')});
+$('#btnKamera').addEventListener('click',bukaKamera);
+
+/* ---------- Galeri & kamera bawaan ---------- */
+async function antreDariBerkas(files){
+  const bmps=[];
+  for(const f of files){
+    if(!f.type.startsWith('image/'))continue;
+    try{bmps.push(await createImageBitmap(f))}catch(e){status('Satu gambar gagal dibaca, dilewati.','bad')}
+  }
+  if(!bmps.length)return;
+  edAntre=bmps.slice(1);
+  edBuka(bmps[0],false);
+}
+$('#btnGaleri').addEventListener('click',()=>$('#inGaleri').click());
+$('#inGaleri').addEventListener('change',e=>{antreDariBerkas([...e.target.files]);e.target.value=''});
+$('#inKamera').addEventListener('change',e=>{antreDariBerkas([...e.target.files]);e.target.value=''});
+
+/* ---------- Buat PDF ---------- */
 function gambarHalaman(h,lebar,filter){
   const putar=h.putar===90||h.putar===270;
   const sw=putar?h.bmp.height:h.bmp.width, sh=putar?h.bmp.width:h.bmp.height;
@@ -164,8 +443,6 @@ function gambarHalaman(h,lebar,filter){
   }
   return c;
 }
-const blobOf=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
-
 async function kompresHalaman(h,budget,filter){
   const widths=[1500,1200,1000,850,720,610,520,450,390,340,300,260];
   let terakhir=null;
@@ -181,7 +458,6 @@ async function kompresHalaman(h,budget,filter){
   }
   return terakhir;
 }
-
 async function buatPdf(){
   const n=halaman.length;if(!n)return;
   const filter=document.querySelector('input[name=filter]:checked').value;
