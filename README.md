@@ -1,4 +1,4 @@
-# ScanPDF — Pindai Jadi PDF di Bawah 1 MB
+# ScanPdf — Scan Bukti Verifikasi Pendidikan
 
 Aplikasi PWA untuk memindai dokumen dari kamera atau galeri HP menjadi PDF
 di bawah 1 MB, berapa pun jumlah halamannya. Semua pemrosesan berjalan di
