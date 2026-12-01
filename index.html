@@ -172,25 +172,108 @@ function otsu(gray){
   }
   return ambang;
 }
-function detectQuad(gray,w,h){
-  const t=otsu(gray);
-  let tl=null,tr=null,br=null,bl=null,fg=0;
-  let minS=1e9,maxS=-1e9,minD=1e9,maxD=-1e9;
+function blurGray(g,w,h){
+  const o=new Uint8Array(g.length);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    if(gray[y*w+x]<=t)continue;
-    fg++;
-    const s=x+y,d=x-y;
-    if(s<minS){minS=s;tl=[x,y]}
-    if(s>maxS){maxS=s;br=[x,y]}
-    if(d>maxD){maxD=d;tr=[x,y]}
-    if(d<minD){minD=d;bl=[x,y]}
+    let s=0,n=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;
+      s+=g[yy*w+xx];n++;
+    }
+    o[y*w+x]=s/n;
   }
-  if(!tl||fg<w*h*0.04||fg>w*h*0.92)return null;
+  return o;
+}
+function tutupLubang(b,w,h){
+  const dil=new Uint8Array(b.length),ero=new Uint8Array(b.length);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let m=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<w&&yy<h)m=Math.max(m,b[yy*w+xx])}
+    dil[y*w+x]=m;
+  }
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let m=1;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<w&&yy<h)m=Math.min(m,dil[yy*w+xx])}
+    ero[y*w+x]=m;
+  }
+  return ero;
+}
+function komponenTerbesar(b,w,h){
+  const label=new Int32Array(w*h).fill(-1);
+  let terbaik=-1,ukuranTerbaik=0,id=0;
+  const tumpuk=[];
+  for(let i=0;i<w*h;i++){
+    if(!b[i]||label[i]>=0)continue;
+    let ukuran=0;tumpuk.length=0;tumpuk.push(i);label[i]=id;
+    while(tumpuk.length){
+      const p=tumpuk.pop();ukuran++;
+      const x=p%w,y=(p/w)|0;
+      if(x>0&&b[p-1]&&label[p-1]<0){label[p-1]=id;tumpuk.push(p-1)}
+      if(x<w-1&&b[p+1]&&label[p+1]<0){label[p+1]=id;tumpuk.push(p+1)}
+      if(y>0&&b[p-w]&&label[p-w]<0){label[p-w]=id;tumpuk.push(p-w)}
+      if(y<h-1&&b[p+w]&&label[p+w]<0){label[p+w]=id;tumpuk.push(p+w)}
+    }
+    if(ukuran>ukuranTerbaik){ukuranTerbaik=ukuran;terbaik=id}
+    id++;
+  }
+  const o=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)o[i]=label[i]===terbaik?1:0;
+  return o;
+}
+function quadDariBiner(bAsli,w,h){
+  const b=komponenTerbesar(bAsli,w,h);
+  const titik=[];
+  for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(b[y*w+x])titik.push([x,y]);
+  if(titik.length<w*h*0.01||titik.length>w*h*0.23)return null;
+  const sudut=(pilih)=>{
+    const nilai=titik.map(pilih).sort((a,b)=>a-b);
+    return nilai[Math.floor(nilai.length*0.002)];
+  };
+  const sMin=sudut(p=>p[0]+p[1]),sMax=sudut(p=>-(p[0]+p[1]))*-1;
+  const dMax=sudut(p=>-(p[0]-p[1]))*-1,dMin=sudut(p=>p[0]-p[1]);
+  const dekat=(uji)=>{let sx=0,sy=0,n=0;for(const p of titik){if(uji(p)){sx+=p[0];sy+=p[1];n++}}return n?[sx/n,sy/n]:null};
+  const r=Math.max(3,w*0.015);
+  const tl=dekat(p=>p[0]+p[1]<=sMin+r),br=dekat(p=>p[0]+p[1]>=sMax-r);
+  const tr=dekat(p=>p[0]-p[1]>=dMax-r),bl=dekat(p=>p[0]-p[1]<=dMin+r);
+  if(!tl||!tr||!br||!bl)return null;
   const q=[tl,tr,br,bl];
-  let luas=0;
-  for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];luas+=a[0]*b[1]-b[0]*a[1]}
-  if(Math.abs(luas)/2<w*h*0.10)return null;
+  let luas=0;for(let i=0;i<4;i++){const a=q[i],c=q[(i+1)%4];luas+=a[0]*c[1]-c[0]*a[1]}
+  luas=Math.abs(luas)/2;
+  if(luas<w*h*0.07||luas>w*h*0.97)return null;
   return q;
+}
+function skorTepi(gray,w,h,q){
+  let total=0,n=0;
+  for(let i=0;i<4;i++){
+    const a=q[i],b=q[(i+1)%4],langkah=40;
+    for(let s=0;s<=langkah;s++){
+      const x=Math.round(a[0]+(b[0]-a[0])*s/langkah),y=Math.round(a[1]+(b[1]-a[1])*s/langkah);
+      if(x<1||y<1||x>=w-1||y>=h-1)continue;
+      total+=Math.abs(gray[y*w+x+1]-gray[y*w+x-1])+Math.abs(gray[(y+1)*w+x]-gray[(y-1)*w+x]);n++;
+    }
+  }
+  return n?total/n:0;
+}
+function persentil(gray,p){
+  const hist=new Array(256).fill(0);
+  for(let i=0;i<gray.length;i++)hist[gray[i]]++;
+  const target=gray.length*p;let n=0;
+  for(let i=0;i<256;i++){n+=hist[i];if(n>=target)return i}
+  return 255;
+}
+function detectQuad(grayAsli,w,h){
+  const gray=blurGray(blurGray(grayAsli,w,h),w,h);
+  const buat=(fn)=>{const b=new Uint8Array(w*h);for(let i=0;i<gray.length;i++)b[i]=fn(gray[i])?1:0;return tutupLubang(b,w,h)};
+  const ambang=[...new Set([persentil(gray,.75),otsu(gray),persentil(gray,.6)])];
+  const kandidat=ambang.map(t=>buat(v=>v>t));
+  kandidat.push(buat(v=>v<=otsu(gray)));
+  let terbaik=null,skorTerbaik=-1;
+  for(const b of kandidat){
+    const q=quadDariBiner(b,w,h);if(!q)continue;
+    let skor=skorTepi(gray,w,h,q);
+    const nempel=q.filter(p=>p[0]<w*.03||p[0]>w*.97||p[1]<h*.03||p[1]>h*.97).length;
+    if(nempel>=3)skor*=.3;
+    if(skor>skorTerbaik){skorTerbaik=skor;terbaik=q}
+  }
+  return terbaik;
 }
 function grayDariCanvas(c){
   const x=c.getContext('2d',{willReadFrequently:true});
@@ -200,7 +283,7 @@ function grayDariCanvas(c){
   return g;
 }
 function deteksiDariSumber(sumber,sw,sh){
-  const skala=Math.min(1,360/sw);
+  const skala=Math.min(1,300/sw);
   const w=Math.max(40,Math.round(sw*skala)),h=Math.max(40,Math.round(sh*skala));
   const c=document.createElement('canvas');c.width=w;c.height=h;
   c.getContext('2d').drawImage(sumber,0,0,w,h);
@@ -282,7 +365,7 @@ async function tambahHalamanDariCanvas(c){
   halaman.push({bmp,putar:0,url:URL.createObjectURL(blob)});
   hasil=null;$('#unduh').hidden=true;$('#bagikan').hidden=true;
   renderDaftar();
-  status(halaman.length+' halaman siap. Ketuk "Buat PDF" bila sudah cukup.','ok');
+  status('Halaman '+halaman.length+' tersimpan ✓ Ketuk "Pindai Dokumen" untuk halaman berikutnya, atau "Buat PDF" bila sudah cukup.','ok');
 }
 
 /* ---------- Editor sudut ---------- */
@@ -325,23 +408,37 @@ function edBuka(bmp,dariKamera){
   $('#layarEditor').hidden=false;
   edGambar();
 }
-function edTutupLanjut(){
+function edTutupLanjut(tersimpan){
   $('#layarEditor').hidden=true;
   if(edAntre.length){edBuka(edAntre.shift(),false);return}
-  if(edDariKamera)bukaKamera();
+  if(!tersimpan&&edDariKamera){bukaKamera();return}
+  document.querySelector('main').scrollIntoView({behavior:'smooth'});
 }
-$('#edPindai').addEventListener('click',async()=>{
-  const c=warpCanvas(edBmp,edBmp.width,edBmp.height,edQuad);
-  await tambahHalamanDariCanvas(c);
-  edTutupLanjut();
-});
-$('#edApa').addEventListener('click',async()=>{
+async function edSimpan(buatCanvas){
+  const petunjuk=document.querySelector('#layarEditor .petunjuk');
+  petunjuk.textContent='Menyimpan halaman…';
+  try{
+    const c=buatCanvas();
+    await tambahHalamanDariCanvas(c);
+    edTutupLanjut(true);
+  }catch(e){
+    console.error(e);
+    petunjuk.textContent='Gagal menyimpan. Coba geser sudut sedikit lalu ketuk Pindai lagi.';
+  }
+}
+function urutSudut(q){
+  const cx=q.reduce((s,p)=>s+p[0],0)/4,cy=q.reduce((s,p)=>s+p[1],0)/4;
+  const s=[...q].sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));
+  let mulai=0,minS=1e9;
+  s.forEach((p,i)=>{const v=p[0]+p[1];if(v<minS){minS=v;mulai=i}});
+  return [0,1,2,3].map(i=>s[(mulai+i)%4]);
+}
+$('#edPindai').addEventListener('click',()=>edSimpan(()=>warpCanvas(edBmp,edBmp.width,edBmp.height,urutSudut(edQuad))));
+$('#edApa').addEventListener('click',()=>edSimpan(()=>{
   const c=document.createElement('canvas');c.width=edBmp.width;c.height=edBmp.height;
-  c.getContext('2d').drawImage(edBmp,0,0);
-  await tambahHalamanDariCanvas(c);
-  edTutupLanjut();
-});
-$('#edBatal').addEventListener('click',edTutupLanjut);
+  c.getContext('2d').drawImage(edBmp,0,0);return c;
+}));
+$('#edBatal').addEventListener('click',()=>edTutupLanjut(false));
 window.addEventListener('resize',()=>{if(!$('#layarEditor').hidden&&edBmp)edGambar()});
 
 /* ---------- Kamera live ---------- */
@@ -355,7 +452,7 @@ async function bukaKamera(){
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
     video.srcObject=stream;
     await video.play();
-    kamTimer=setInterval(kamDeteksi,250);
+    kamTimer=setTimeout(kamDeteksi,200);
   }catch(e){
     tutupKamera();
     status('Kamera live tidak bisa dibuka, memakai kamera bawaan HP.','bad');
@@ -363,11 +460,12 @@ async function bukaKamera(){
   }
 }
 function tutupKamera(){
-  if(kamTimer)clearInterval(kamTimer);kamTimer=null;
+  if(kamTimer)clearTimeout(kamTimer);kamTimer=null;
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   $('#layarKamera').hidden=true;
 }
 function kamDeteksi(){
+  kamTimer=setTimeout(kamDeteksi,200);
   if(kamSibuk||!video.videoWidth)return;
   const q=deteksiDariSumber(video,video.videoWidth,video.videoHeight);
   const atas=$('#kamAtas'),vr=video.getBoundingClientRect(),ar=atas.getBoundingClientRect();
@@ -380,11 +478,11 @@ function kamDeteksi(){
     x.closePath();x.strokeStyle='#2563eb';x.lineWidth=3;x.stroke();
     if(kamQuad){
       const geser=Math.max(...q.map((p,i)=>Math.hypot(p[0]-kamQuad[i][0],p[1]-kamQuad[i][1])));
-      kamStabil=geser<.012?kamStabil+1:0;
+      kamStabil=geser<.025?kamStabil+1:0;
     }
     kamQuad=q;
     $('#kamPetunjuk').textContent=kamMode==='otomatis'?'Dokumen terdeteksi… tahan posisi':'Dokumen terdeteksi. Ketuk tombol untuk mengambil.';
-    if(kamMode==='otomatis'&&kamStabil>=4)kamAmbil();
+    if(kamMode==='otomatis'&&kamStabil>=3)kamAmbil();
   }else{
     kamQuad=null;kamStabil=0;
     $('#kamPetunjuk').textContent='Memindai… arahkan ke dokumen';
