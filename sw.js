@@ -1,4 +1,4 @@
-const CACHE = 'scanpdf-v4';
+const CACHE = 'scanpdf-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {
